@@ -40,7 +40,7 @@ thread = threading.Thread(target=clicker)
 thread.daemon = True
 thread.start()
 
-print("=== Autoclicker Veloce NixOS ===")
+print("=== Autoclicker Veloce ===")
 print("Premi [F8] per Iniziare/Fermare i click.")
 print("Premi [F9] per Uscire dal programma.")
 
