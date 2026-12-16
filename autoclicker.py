@@ -1,48 +1,69 @@
 #!/usr/bin/env nix-shell
 #!nix-shell -i python3 -p python3Packages.pynput
 
-import time
 import threading
-from pynput.mouse import Button, Controller #type:ignore
-from pynput.keyboard import Listener, Key #type:ignore
 
-# Configurazione Tasti
-TOGGLE_KEY = Key.f8
-EXIT_KEY = Key.f9
+DELAY = 0.005
 
-# 0.001s è il limite per non bloccare CPU e server grafico, garantendo centinaia di CPS
-DELAY = 0.005 
 
-clicking = False
-mouse = Controller()
+def main():
+    from pynput.keyboard import Key, Listener
+    from pynput.mouse import Button, Controller
 
-def clicker():
-    """Gestisce i click continui alla massima velocità sicura in un thread separato."""
-    while True:
-        if clicking:
-            mouse.click(Button.left, 1)
-            time.sleep(DELAY)
-        else:
-            time.sleep(0.05) # Riposa la CPU quando inattivo
+    mouse = Controller()
+    state = threading.Condition()
+    clicking = False
+    stopped = False
+    toggle_held = False
+    worker_error = None
 
-def on_press(key):
-    """Ascolta i comandi da tastiera."""
-    global clicking
-    if key == TOGGLE_KEY:
-        clicking = not clicking
-        print("Autoclicker:", "ATTIVO" if clicking else "INATTIVO")
-    elif key == EXIT_KEY:
-        print("Chiusura in corso...")
-        return False # Interrompe il listener e chiude il programma
+    def clicker():
+        nonlocal worker_error
+        try:
+            while True:
+                with state:
+                    state.wait_for(lambda: stopped or clicking)
+                    if stopped:
+                        return
+                    mouse.click(Button.left, 1)
+                    state.wait_for(lambda: stopped, timeout=DELAY)
+        except Exception as error:
+            worker_error = error
+            listener.stop()
 
-# Avvio del thread per permettere l'ascolto simultaneo della tastiera
-thread = threading.Thread(target=clicker)
-thread.daemon = True
-thread.start()
+    def on_press(key):
+        nonlocal toggle_held, clicking, stopped
+        with state:
+            if key == Key.f9:
+                stopped = True
+                state.notify()
+                return False
+            if key == Key.f8 and not toggle_held and not stopped:
+                toggle_held = True
+                clicking = not clicking
+                state.notify()
+                print("Autoclicker:", "ATTIVO" if clicking else "INATTIVO")
 
-print("=== Autoclicker Veloce ===")
-print("Premi [F8] per Iniziare/Fermare i click.")
-print("Premi [F9] per Uscire dal programma.")
+    def on_release(key):
+        nonlocal toggle_held
+        with state:
+            if key == Key.f8:
+                toggle_held = False
 
-with Listener(on_press=on_press) as listener:
-    listener.join()
+    print("Premi F8 per avviare o fermare i click, F9 per uscire.")
+    worker = threading.Thread(target=clicker)
+    with Listener(on_press=on_press, on_release=on_release) as listener:
+        worker.start()
+        try:
+            listener.join()
+        finally:
+            with state:
+                stopped = True
+                state.notify()
+            worker.join()
+    if worker_error is not None:
+        raise RuntimeError("Impossibile simulare il click") from worker_error
+
+
+if __name__ == "__main__":
+    main()

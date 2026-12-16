@@ -21,14 +21,16 @@ Un semplice autoclicker scritto in Python che esegue click sinistri automatici e
 Clona il repository:
 
 ```bash
-git clone https://github.com/USERNAME/NOME-REPOSITORY.git
-cd NOME-REPOSITORY
+git clone https://github.com/godo-sium-67/python-autoclicker.git
+cd python-autoclicker
 ```
 
 Installa la dipendenza:
 
 ```bash
-python3 -m pip install pynput
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install pynput
 ```
 
 ## Avvio
@@ -45,8 +47,6 @@ In alternativa, lo script include una direttiva `nix-shell`: con Nix installato 
 chmod +x autoclicker.py
 ./autoclicker.py
 ```
-
-> Se il file nel repository mantiene un nome diverso, sostituisci `autoclicker.py` nei comandi con il nome effettivo.
 
 ## Comandi
 
@@ -70,9 +70,13 @@ Il valore è espresso in secondi. Un intervallo più basso richiede click più f
 ## Note
 
 - I click vengono inviati nella posizione corrente del puntatore.
-- L'autoclicker simula input del mouse e della tastiera: usalo soltanto in applicazioni e contesti in cui questo tipo di automazione è consentito.
+- L'autoclicker ascolta i tasti funzione e simula solo il pulsante sinistro del mouse.
 - La compatibilità e le autorizzazioni necessarie possono variare tra Linux, macOS e Windows. La direttiva `nix-shell` presente nello script è pensata per ambienti che dispongono di Nix.
 
 ## Licenza
 
-Aggiungi qui la licenza che intendi applicare al progetto (ad esempio MIT), dopo aver inserito nel repository il relativo file `LICENSE`.
+Il repository non contiene ancora una licenza.
+
+## Test
+
+`python -m unittest discover -s tests -v` verifica la ripetizione del tasto F8 e l'arresto con un backend simulato, senza inviare click reali.
